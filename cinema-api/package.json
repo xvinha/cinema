@@ -1,0 +1,15 @@
+{
+  "name": "cinema-api",
+  "version": "1.0.0",
+  "description": "API para sistema de cinema",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "sqlite3": "^5.1.7",
+    "body-parser": "^1.20.2"
+  }
+}

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sistema de Cinema - Reserve ingressos online">
+  <title>Sistema de Cinema</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { font-family: Arial, sans-serif; }
+    .navbar-brand { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">Cinema API</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav">
+          <li class="nav-item"><a class="nav-link" href="#filmes">Filmes</a></li>
+          <li class="nav-item"><a class="nav-link" href="#sessoes">Sessões</a></li>
+          <li class="nav-item"><a class="nav-link" href="#reservas">Reservas</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container mt-4">
+    <h1>Sistema de Cinema</h1>
+    
+    <section id="filmes" class="mb-5">
+      <h2>Filmes</h2>
+      <button class="btn btn-primary mb-3" onclick="showFilmeForm()">Adicionar Filme</button>
+      <div id="filmeForm" style="display:none;" class="mb-3">
+        <form onsubmit="createFilme(event)">
+          <div class="mb-3"><input type="text" id="titulo" class="form-control" placeholder="Título" required></div>
+          <div class="mb-3"><input type="text" id="genero" class="form-control" placeholder="Gênero" required></div>
+          <div class="mb-3"><input type="number" id="duracaoMin" class="form-control" placeholder="Duração (min)" required></div>
+          <button type="submit" class="btn btn-success">Salvar</button>
+        </form>
+      </div>
+      <table class="table table-striped">
+        <thead><tr><th>ID</th><th>Título</th><th>Gênero</th><th>Duração</th><th>Ações</th></tr></thead>
+        <tbody id="filmesList"></tbody>
+      </table>
+    </section>
+
+    <section id="sessoes" class="mb-5">
+      <h2>Sessões</h2>
+      <button class="btn btn-primary mb-3" onclick="showSessaoForm()">Adicionar Sessão</button>
+      <div id="sessaoForm" style="display:none;" class="mb-3">
+        <form onsubmit="createSessao(event)">
+          <div class="mb-3"><input type="number" id="filmeIdSessao" class="form-control" placeholder="ID Filme" required></div>
+          <div class="mb-3"><input type="datetime-local" id="dataHora" class="form-control" required></div>
+          <div class="mb-3"><input type="text" id="sala" class="form-control" placeholder="Sala" required></div>
+          <button type="submit" class="btn btn-success">Salvar</button>
+        </form>
+      </div>
+      <table class="table table-striped">
+        <thead><tr><th>ID</th><th>Filme ID</th><th>Data/Hora</th><th>Sala</th><th>Ações</th></tr></thead>
+        <tbody id="sessoesList"></tbody>
+      </table>
+    </section>
+
+    <section id="reservas" class="mb-5">
+      <h2>Reservas</h2>
+      <button class="btn btn-primary mb-3" onclick="showReservaForm()">Adicionar Reserva</button>
+      <div id="reservaForm" style="display:none;" class="mb-3">
+        <form onsubmit="createReserva(event)">
+          <div class="mb-3"><input type="number" id="sessaoIdReserva" class="form-control" placeholder="ID Sessão" required></div>
+          <div class="mb-3"><input type="email" id="emailCliente" class="form-control" placeholder="Email" required></div>
+          <div class="mb-3"><input type="text" id="poltronas" class="form-control" placeholder="Poltronas (ex: A1,A2)" required></div>
+          <button type="submit" class="btn btn-success">Salvar</button>
+        </form>
+      </div>
+      <table class="table table-striped">
+        <thead><tr><th>ID</th><th>Sessão ID</th><th>Email</th><th>Poltronas</th><th>Status</th><th>Ações</th></tr></thead>
+        <tbody id="reservasList"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const API_URL = 'http://localhost:3000/api';
+
+    // Funções para Filmes
+    async function loadFilmes() {
+      const res = await fetch(`${API_URL}/filmes`);
+      const filmes = await res.json();
+      const list = document.getElementById('filmesList');
+      list.innerHTML = '';
+      filmes.forEach(f => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${f.id}</td>
+          <td>${f.titulo}</td>
+          <td>${f.genero}</td>
+          <td>${f.duracaoMin}</td>
+          <td>
+            <button class="btn btn-warning btn-sm" onclick="editFilme(${f.id})">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteFilme(${f.id})">Excluir</button>
+          </td>
+        `;
+        list.appendChild(tr);
+      });
+    }
+
+    function showFilmeForm() {
+      document.getElementById('filmeForm').style.display = 'block';
+    }
+
+    async function createFilme(event) {
+      event.preventDefault();
+      const filme = {
+        titulo: document.getElementById('titulo').value,
+        genero: document.getElementById('genero').value,
+        duracaoMin: parseInt(document.getElementById('duracaoMin').value)
+      };
+      await fetch(`${API_URL}/filmes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(filme) });
+      loadFilmes();
+      document.getElementById('filmeForm').style.display = 'none';
+    }
+
+    async function editFilme(id) {
+      const res = await fetch(`${API_URL}/filmes/${id}`);
+      const filme = await res.json();
+      // Preencher form e alterar para update
+      // Para simplicidade, usar prompt
+      const titulo = prompt('Título:', filme.titulo);
+      const genero = prompt('Gênero:', filme.genero);
+      const duracaoMin = prompt('Duração:', filme.duracaoMin);
+      await fetch(`${API_URL}/filmes/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ titulo, genero, duracaoMin }) });
+      loadFilmes();
+    }
+
+    async function deleteFilme(id) {
+      if (confirm('Excluir?')) {
+        await fetch(`${API_URL}/filmes/${id}`, { method: 'DELETE' });
+        loadFilmes();
+      }
+    }
+
+    // Similar para Sessões
+    async function loadSessoes() {
+      const res = await fetch(`${API_URL}/sessoes`);
+      const sessoes = await res.json();
+      const list = document.getElementById('sessoesList');
+      list.innerHTML = '';
+      sessoes.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s.id}</td>
+          <td>${s.filmeId}</td>
+          <td>${s.dataHora}</td>
+          <td>${s.sala}</td>
+          <td>
+            <button class="btn btn-warning btn-sm" onclick="editSessao(${s.id})">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSessao(${s.id})">Excluir</button>
+          </td>
+        `;
+        list.appendChild(tr);
+      });
+    }
+
+    function showSessaoForm() {
+      document.getElementById('sessaoForm').style.display = 'block';
+    }
+
+    async function createSessao(event) {
+      event.preventDefault();
+      const sessao = {
+        filmeId: parseInt(document.getElementById('filmeIdSessao').value),
+        dataHora: document.getElementById('dataHora').value,
+        sala: document.getElementById('sala').value
+      };
+      await fetch(`${API_URL}/sessoes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(sessao) });
+      loadSessoes();
+      document.getElementById('sessaoForm').style.display = 'none';
+    }
+
+    async function editSessao(id) {
+      const res = await fetch(`${API_URL}/sessoes/${id}`);
+      const sessao = await res.json();
+      const filmeId = prompt('Filme ID:', sessao.filmeId);
+      const dataHora = prompt('Data/Hora:', sessao.dataHora);
+      const sala = prompt('Sala:', sessao.sala);
+      await fetch(`${API_URL}/sessoes/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filmeId, dataHora, sala }) });
+      loadSessoes();
+    }
+
+    async function deleteSessao(id) {
+      if (confirm('Excluir?')) {
+        await fetch(`${API_URL}/sessoes/${id}`, { method: 'DELETE' });
+        loadSessoes();
+      }
+    }
+
+    // Similar para Reservas
+    async function loadReservas() {
+      const res = await fetch(`${API_URL}/reservas`);
+      const reservas = await res.json();
+      const list = document.getElementById('reservasList');
+      list.innerHTML = '';
+      reservas.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.id}</td>
+          <td>${r.sessaoId}</td>
+          <td>${r.emailCliente}</td>
+          <td>${r.poltronas.join(',')}</td>
+          <td>${r.status}</td>
+          <td>
+            <button class="btn btn-warning btn-sm" onclick="editReserva(${r.id})">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteReserva(${r.id})">Excluir</button>
+          </td>
+        `;
+        list.appendChild(tr);
+      });
+    }
+
+    function showReservaForm() {
+      document.getElementById('reservaForm').style.display = 'block';
+    }
+
+    async function createReserva(event) {
+      event.preventDefault();
+      const reserva = {
+        sessaoId: parseInt(document.getElementById('sessaoIdReserva').value),
+        emailCliente: document.getElementById('emailCliente').value,
+        poltronas: document.getElementById('poltronas').value.split(',').map(p => p.trim())
+      };
+      await fetch(`${API_URL}/reservas`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reserva) });
+      loadReservas();
+      document.getElementById('reservaForm').style.display = 'none';
+    }
+
+    async function editReserva(id) {
+      const res = await fetch(`${API_URL}/reservas/${id}`);
+      const reserva = await res.json();
+      const sessaoId = prompt('Sessão ID:', reserva.sessaoId);
+      const emailCliente = prompt('Email:', reserva.emailCliente);
+      const poltronas = prompt('Poltronas:', reserva.poltronas.join(','));
+      await fetch(`${API_URL}/reservas/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessaoId, emailCliente, poltronas: poltronas.split(',') , status: reserva.status }) });
+      loadReservas();
+    }
+
+    async function deleteReserva(id) {
+      if (confirm('Excluir?')) {
+        await fetch(`${API_URL}/reservas/${id}`, { method: 'DELETE' });
+        loadReservas();
+      }
+    }
+
+    // Carregar dados iniciais
+    window.onload = () => {
+      loadFilmes();
+      loadSessoes();
+      loadReservas();
+    };
+  </script>
+</body>
+</html>
